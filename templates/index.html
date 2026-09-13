@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>4Students</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  /* ── FIX 1: Electric green palette (replaces purple/blue) ── */
+  :root {
+    --bg:        #0d0f0d;
+    --bg2:       #111411;
+    --bg3:       #171c17;
+    --surface:   #1a1f1a;
+    --surface2:  #202620;
+    --border:    rgba(255,255,255,0.07);
+    --border2:   rgba(255,255,255,0.13);
+    --text:      #eef5ee;
+    --text2:     #8aaa8a;
+    --text3:     #4a604a;
+    --accent:    #39e87a;
+    --accent2:   #22c45a;
+    --grad:      linear-gradient(135deg, #39e87a, #00c853);
+    --grad-soft: linear-gradient(135deg, rgba(57,232,122,0.12), rgba(0,200,83,0.08));
+    --radius:    10px;
+    --radius-lg: 14px;
+  }
+  [data-theme="light"] {
+    --bg:       #f4faf4;
+    --bg2:      #ffffff;
+    --bg3:      #ecf7ec;
+    --surface:  #ffffff;
+    --surface2: #f0faf0;
+    --border:   rgba(0,0,0,0.08);
+    --border2:  rgba(0,0,0,0.14);
+    --text:     #0d1a0d;
+    --text2:    #3a5a3a;
+    --text3:    #8aaa8a;
+    --accent:   #1baa52;
+    --accent2:  #148a40;
+    --grad:     linear-gradient(135deg, #1baa52, #0d8040);
+    --grad-soft:linear-gradient(135deg, rgba(27,170,82,0.1), rgba(13,128,64,0.07));
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; font-size: 14px; line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(57,232,122,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(57,232,122,0.025) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  .blob { position: fixed; border-radius: 50%; filter: blur(110px); opacity: 0.1; pointer-events: none; z-index: 0; }
+  .blob-1 { width: 500px; height: 500px; background: #39e87a; top: -180px; right: -80px; }
+  .blob-2 { width: 380px; height: 380px; background: #00c853; bottom: 0; left: -80px; }
+
+  /* ── Header ── */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(13,15,13,0.88);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2.5rem; height: 64px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  [data-theme="light"] header { background: rgba(244,250,244,0.9); }
+
+  .logo {
+    font-size: 1.1rem; font-weight: 700; letter-spacing: -0.03em;
+    background: var(--grad); -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .header-center { font-size: 0.72rem; color: var(--text3); letter-spacing: 0.04em; }
+  .header-right { display: flex; align-items: center; gap: 0.75rem; }
+
+  .hbtn {
+    background: var(--surface); border: 1px solid var(--border2);
+    color: var(--text2); font-family: 'Inter', sans-serif;
+    font-size: 0.72rem; font-weight: 500; padding: 0.38rem 0.85rem;
+    border-radius: 6px; cursor: pointer; transition: all 0.2s;
+  }
+  .hbtn:hover { border-color: var(--accent); color: var(--accent); background: var(--grad-soft); }
+  select.hbtn option { background: #111411; color: #eef5ee; }
+  [data-theme="light"] select.hbtn option { background: #fff; color: #0d1a0d; }
+
+  /* ── Layout ── */
+  .app {
+    position: relative; z-index: 1;
+    max-width: 1280px; margin: 0 auto;
+    padding: 2rem 2.5rem;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 1.75rem;
+    position: relative; overflow: hidden;
+    transition: border-color 0.3s;
+    opacity: 0; animation: fadeUp 0.45s ease forwards;
+  }
+  .card:nth-child(2) { animation-delay: 0.07s; }
+  .card:nth-child(3) { animation-delay: 0.14s; }
+  .card:nth-child(4) { animation-delay: 0.21s; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+
+  .card::before {
+    content: ''; position: absolute; inset: 0; border-radius: var(--radius-lg);
+    background: var(--grad-soft); opacity: 0; transition: opacity 0.3s; pointer-events: none;
+  }
+  .card:hover::before { opacity: 1; }
+  .card:hover { border-color: var(--border2); }
+
+  .sl {
+    font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--text3); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;
+  }
+  .sl-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--grad); flex-shrink: 0; }
+
+  /* ── Upload ── */
+  .upload-zone {
+    border: 1.5px dashed var(--border2); border-radius: var(--radius);
+    padding: 0.85rem; text-align: center; cursor: pointer;
+    font-size: 0.72rem; font-weight: 500; color: var(--text3);
+    transition: all 0.2s; position: relative; margin-bottom: 1rem;
+  }
+  .upload-zone:hover { border-color: var(--accent); color: var(--accent); background: rgba(57,232,122,0.04); }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  .upload-zone.loaded { border-color: var(--accent); color: var(--accent); border-style: solid; background: rgba(57,232,122,0.05); }
+
+  /* ── File tags ── */
+  .file-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.5rem; justify-content: center; }
+  .file-tag {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    padding: 0.22rem 0.6rem; background: rgba(57,232,122,0.1);
+    border: 1px solid rgba(57,232,122,0.3); border-radius: 20px;
+    font-size: 0.65rem; font-weight: 600; color: var(--accent); white-space: nowrap;
+  }
+  .file-tag-remove {
+    cursor: pointer; opacity: 0.6; font-size: 0.75rem; line-height: 1;
+    background: none; border: none; color: var(--accent); padding: 0;
+    transition: opacity 0.2s;
+  }
+  .file-tag-remove:hover { opacity: 1; }
+
+  /* ── Textarea ── */
+  textarea {
+    width: 100%; min-height: 170px; background: var(--bg2);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 0.9rem 1rem; font-family: 'Inter', sans-serif;
+    font-size: 0.85rem; color: var(--text);
+    resize: vertical; outline: none; transition: border-color 0.2s; line-height: 1.7;
+  }
+  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(57,232,122,0.1); }
+  textarea::placeholder { color: var(--text3); }
+  .ccount { text-align: right; font-size: 0.68rem; color: var(--text3); margin-top: 0.35rem; margin-bottom: 1rem; }
+
+  /* ── Action pills ── */
+  .actions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.75rem; }
+  .abtn {
+    padding: 0.45rem 0.9rem; background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 20px; color: var(--text2); font-family: 'Inter', sans-serif;
+    font-size: 0.73rem; font-weight: 500; cursor: pointer; transition: all 0.2s; white-space: nowrap;
+  }
+  .abtn:hover { border-color: var(--accent); color: var(--accent); background: rgba(57,232,122,0.05); }
+  .abtn.active {
+    background: var(--grad); border-color: transparent; color: #fff;
+    box-shadow: 0 3px 12px rgba(57,232,122,0.3);
+  }
+
+  /* ── Plan duration pills ── */
+  .plan-pills {
+    display: flex; gap: 0.4rem; flex-wrap: wrap;
+    margin-bottom: 1.25rem; transition: all 0.2s;
+  }
+  .plan-pill {
+    padding: 0.38rem 0.8rem; background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 20px; color: var(--text3); font-family: 'Inter', sans-serif;
+    font-size: 0.7rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
+  }
+  .plan-pill:hover { border-color: var(--accent); color: var(--accent); }
+  .plan-pill.active { background: rgba(57,232,122,0.12); border-color: var(--accent); color: var(--accent); }
+  .plan-section { display: none; }
+  .plan-section.visible { display: block; }
+
+  /* ── Generate button ── */
+  .genbtn {
+    width: 100%; padding: 0.85rem; background: var(--grad); border: none;
+    border-radius: var(--radius); color: #0d1a0d; font-family: 'Inter', sans-serif;
+    font-size: 0.85rem; font-weight: 700; cursor: pointer; letter-spacing: -0.01em;
+    transition: opacity 0.2s, transform 0.15s;
+    box-shadow: 0 4px 20px rgba(57,232,122,0.25);
+  }
+  .genbtn:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 6px 26px rgba(57,232,122,0.35); }
+  .genbtn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .errmsg {
+    margin-top: 0.75rem; padding: 0.65rem 1rem;
+    border: 1px solid rgba(220,80,60,0.3); border-radius: var(--radius);
+    font-size: 0.75rem; color: #f07060; background: rgba(220,80,60,0.07); display: none;
+  }
+
+  /* ── Result ── */
+  .rhead { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.25rem; gap: 1rem; }
+  .rtitle {
+    font-size: 1.2rem; font-weight: 700; letter-spacing: -0.03em;
+    background: var(--grad); -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent; background-clip: text; line-height: 1.2;
+  }
+  .rbtns { display: flex; gap: 0.4rem; flex-shrink: 0; flex-wrap: wrap; }
+  .rbtn {
+    padding: 0.32rem 0.75rem; background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: 6px; color: var(--text2); font-family: 'Inter', sans-serif;
+    font-size: 0.7rem; font-weight: 500; cursor: pointer; transition: all 0.2s;
+  }
+  .rbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .rbtn.ok { border-color: var(--accent); color: var(--accent); }
+
+  /* ── States ── */
+  .empty-st { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:230px; gap:0.75rem; }
+  .empty-icon {
+    width: 44px; height: 44px; border-radius: 12px; background: var(--grad-soft);
+    border: 1px solid var(--border2); display: flex; align-items: center; justify-content: center;
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+  .empty-icon svg { width: 20px; height: 20px; opacity: 0.5; color: var(--accent); }
+  .empty-label { font-size: 0.78rem; color: var(--text3); }
+
+  .load-st { display:none; flex-direction:column; align-items:center; justify-content:center; min-height:230px; gap:1.25rem; }
+  .spin-ring { width:38px; height:38px; border:2px solid var(--border2); border-top-color:var(--accent); border-radius:50%; animation:spin 0.8s linear infinite; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  .load-label { font-size:0.75rem; color:var(--text3); font-weight:500; }
+  .rbody { display:none; font-size:0.85rem; line-height:1.85; color:var(--text2); white-space:pre-wrap; word-break:break-word; }
+
+  /* ── Flashcards — flip card ── */
+  .fc-wrap { perspective: 1000px; margin-bottom: 0.75rem; }
+  .fc {
+    position: relative; width: 100%; min-height: 130px;
+    transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.4,0.2,0.2,1);
+    cursor: pointer; border-radius: var(--radius);
+  }
+  .fc.flipped { transform: rotateY(180deg); }
+  .fc-front, .fc-back {
+    position: absolute; inset: 0; border-radius: var(--radius);
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 1.1rem 1.25rem; border: 1px solid var(--border);
+  }
+  .fc-front {
+    background: var(--surface2);
+    border-color: var(--border2);
+  }
+  .fc-front:hover { border-color: var(--accent); }
+  .fc-back {
+    background: var(--bg2);
+    border-color: rgba(57,232,122,0.3);
+    transform: rotateY(180deg);
+  }
+  .fc-badge {
+    font-size: 0.6rem; font-weight: 700; letter-spacing: 0.12em;
+    text-transform: uppercase; margin-bottom: 0.5rem;
+  }
+  .fc-front .fc-badge { color: var(--text3); }
+  .fc-back  .fc-badge { color: var(--accent); }
+  .fc-text { font-size: 0.88rem; line-height: 1.65; color: var(--text); font-weight: 500; }
+  .fc-back .fc-text { color: var(--text2); font-weight: 400; }
+  .fc-hint {
+    margin-top: 0.75rem; font-size: 0.65rem; color: var(--text3);
+    display: flex; align-items: center; gap: 0.3rem;
+  }
+  /* Answer input on flashcard front */
+  .fc-answer-row {
+    display: flex; gap: 0.5rem; margin-top: 0.85rem; align-items: center;
+  }
+  .fc-answer-input {
+    flex: 1; background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 0.45rem 0.75rem;
+    font-family: 'Inter', sans-serif; font-size: 0.8rem; color: var(--text);
+    outline: none; transition: border-color 0.2s;
+  }
+  .fc-answer-input:focus { border-color: var(--accent); }
+  .fc-answer-input::placeholder { color: var(--text3); }
+  .fc-check-btn {
+    padding: 0.45rem 0.9rem; background: var(--grad); border: none;
+    border-radius: 6px; color: #0d1a0d; font-family: 'Inter', sans-serif;
+    font-size: 0.72rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    transition: opacity 0.2s;
+  }
+  .fc-check-btn:hover { opacity: 0.85; }
+  .fc-feedback {
+    margin-top: 0.5rem; font-size: 0.75rem; font-weight: 600; display: none;
+  }
+  .fc-feedback.correct { display: block; color: var(--accent); }
+  .fc-feedback.wrong   { display: block; color: #f07060; }
+  /* FC progress bar */
+  .fc-progress {
+    display: flex; align-items: center; gap: 0.75rem;
+    margin-bottom: 0.85rem; font-size: 0.7rem; color: var(--text3);
+  }
+  .fc-prog-bar { flex: 1; height: 4px; background: var(--border2); border-radius: 2px; overflow: hidden; }
+  .fc-prog-fill { height: 100%; background: var(--grad); border-radius: 2px; transition: width 0.3s; }
+
+  /* ── FIX 4 + Interactive Quiz ── */
+  .quiz-q { border-left:2px solid var(--accent); padding:0.85rem 1rem; margin-bottom:0.85rem; background:var(--bg2); border-radius:0 var(--radius) var(--radius) 0; font-size:0.83rem; color:var(--text2); line-height:1.8; }
+  .quiz-q .q-text { font-weight:600; color:var(--text); margin-bottom:0.65rem; }
+  .quiz-options { display:flex; flex-direction:column; gap:0.35rem; margin-bottom:0.75rem; }
+  .quiz-option {
+    display:flex; align-items:center; gap:0.6rem;
+    padding:0.5rem 0.85rem; background:var(--bg3); border:1px solid var(--border);
+    border-radius:8px; cursor:pointer; transition:all 0.18s; font-size:0.8rem; color:var(--text2);
+  }
+  .quiz-option:hover:not(.disabled) { border-color:var(--accent); color:var(--text); background:rgba(57,232,122,0.05); }
+  .quiz-option.selected { border-color:var(--accent); background:rgba(57,232,122,0.08); color:var(--text); }
+  .quiz-option.correct { border-color:#39e87a; background:rgba(57,232,122,0.15); color:#39e87a; font-weight:600; }
+  .quiz-option.wrong { border-color:#f07060; background:rgba(240,112,96,0.1); color:#f07060; }
+  .quiz-option.reveal-correct { border-color:rgba(57,232,122,0.5); background:rgba(57,232,122,0.06); color:var(--accent); }
+  .quiz-option.disabled { cursor:default; pointer-events:none; }
+  .opt-letter { width:22px; height:22px; border-radius:50%; background:var(--border2); display:flex; align-items:center; justify-content:center; font-size:0.65rem; font-weight:700; flex-shrink:0; transition:background 0.18s; }
+  .quiz-option.correct .opt-letter { background:var(--accent); color:#0d1a0d; }
+  .quiz-option.wrong .opt-letter { background:#f07060; color:#fff; }
+  .quiz-option.reveal-correct .opt-letter { background:rgba(57,232,122,0.3); }
+  .quiz-feedback {
+    display:none; padding:0.55rem 0.9rem; border-radius:8px; font-size:0.78rem; font-weight:600; margin-top:0.4rem;
+  }
+  .quiz-feedback.correct { display:block; background:rgba(57,232,122,0.12); border:1px solid rgba(57,232,122,0.3); color:#39e87a; }
+  .quiz-feedback.wrong { display:block; background:rgba(240,112,96,0.1); border:1px solid rgba(240,112,96,0.25); color:#f07060; }
+  /* Score summary */
+  .quiz-score {
+    margin-top:1.25rem; padding:1rem 1.25rem;
+    background:var(--grad-soft); border:1px solid rgba(57,232,122,0.25);
+    border-radius:var(--radius); text-align:center; display:none;
+  }
+  .quiz-score.visible { display:block; }
+  .score-num { font-size:1.8rem; font-weight:700; background:var(--grad); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+  .score-label { font-size:0.75rem; color:var(--text3); margin-top:0.25rem; }
+  .quiz-reset-btn {
+    margin-top:0.75rem; padding:0.45rem 1.1rem; background:var(--grad); border:none;
+    border-radius:20px; color:#0d1a0d; font-family:'Inter',sans-serif;
+    font-size:0.72rem; font-weight:700; cursor:pointer; transition:opacity 0.2s;
+  }
+  .quiz-reset-btn:hover { opacity:0.85; }
+
+  /* ── History ── */
+  .hhead { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.25rem; }
+  .hlist { overflow-y:auto; max-height:215px; display:flex; flex-direction:column; gap:0.4rem; }
+  .hitem { border:1px solid var(--border); border-radius:var(--radius); padding:0.7rem 0.9rem; cursor:pointer; transition:all 0.2s; }
+  .hitem:hover { border-color:var(--accent); background:var(--grad-soft); }
+  .hm { font-size:0.65rem; font-weight:600; color:var(--accent); margin-bottom:0.25rem; letter-spacing:0.03em; text-transform:uppercase; }
+  .hp { font-size:0.75rem; color:var(--text3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hempty, .cempty { font-size:0.75rem; color:var(--text3); text-align:center; padding:1.5rem 0; }
+  .clrbtn { background:none; border:none; color:var(--text3); font-family:'Inter',sans-serif; font-size:0.7rem; font-weight:500; cursor:pointer; transition:color 0.2s; }
+  .clrbtn:hover { color:var(--accent); }
+
+  /* ── Chat ── */
+  .cmsgs { min-height:145px; max-height:200px; overflow-y:auto; display:flex; flex-direction:column; gap:0.55rem; margin-bottom:0.85rem; }
+  .msg { max-width:80%; padding:0.6rem 0.9rem; border-radius:12px; font-size:0.82rem; line-height:1.6; }
+  .msg.user { background:var(--grad); color:#0d1a0d; align-self:flex-end; border-bottom-right-radius:4px; box-shadow:0 2px 10px rgba(57,232,122,0.2); font-weight:500; }
+  .msg.ai { background:var(--bg2); color:var(--text2); align-self:flex-start; border:1px solid var(--border); border-bottom-left-radius:4px; }
+  .crow { display:flex; gap:0.5rem; }
+  .cin { flex:1; background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius); padding:0.65rem 1rem; font-family:'Inter',sans-serif; font-size:0.83rem; color:var(--text); outline:none; transition:border-color 0.2s; }
+  .cin:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(57,232,122,0.08); }
+  .cin::placeholder { color:var(--text3); }
+  .csend { padding:0.65rem 1.1rem; background:var(--grad); border:none; border-radius:var(--radius); color:#0d1a0d; font-family:'Inter',sans-serif; font-size:0.78rem; font-weight:700; cursor:pointer; transition:opacity 0.2s, transform 0.15s; box-shadow:0 2px 10px rgba(57,232,122,0.2); white-space:nowrap; }
+  .csend:hover { opacity:0.88; transform:translateY(-1px); }
+  .csend:disabled { opacity:0.35; cursor:not-allowed; transform:none; }
+
+  ::-webkit-scrollbar { width:4px; }
+  ::-webkit-scrollbar-thumb { background:var(--border2); border-radius:4px; }
+  ::-webkit-scrollbar-thumb:hover { background:var(--accent); }
+
+  footer { position:relative; z-index:1; border-top:1px solid var(--border); padding:1.5rem 2.5rem; display:flex; align-items:center; justify-content:space-between; margin-top:0.5rem; }
+  .flogo { font-size:0.85rem; font-weight:700; letter-spacing:-0.02em; background:var(--grad); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+  .fcred { font-size:0.7rem; color:var(--text3); }
+
+  @media(max-width:900px){
+    .app{grid-template-columns:1fr;padding:1.25rem;}
+    header{padding:0 1.25rem;}
+    .header-center{display:none;}
+    footer{padding:1.25rem;flex-direction:column;gap:0.5rem;text-align:center;}
+    .blob{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+
+<header>
+  <div class="logo">4Students</div>
+  <div class="header-center">Assistant de Révision &mdash; Prompt Engineering</div>
+  <div class="header-right">
+    <button class="hbtn" id="themeBtn" onclick="toggleTheme()">Light mode</button>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- Card 1: Input -->
+  <div class="card">
+    <div class="sl"><span class="sl-dot"></span>Contenu</div>
+    <div class="upload-zone" id="upZone" ondrop="handleDrop(event)" ondragover="event.preventDefault()">
+      <div id="upText">Importer des fichiers &nbsp;&mdash;&nbsp; .txt &nbsp;· .pdf &nbsp;· .docx &nbsp;(plusieurs fichiers supportés)</div>
+      <div class="file-tags" id="fileTags"></div>
+      <input type="file" id="fileInp" accept=".txt,.pdf,.docx" multiple onchange="uploadFiles(this)">
+    </div>
+    <textarea id="txtIn" placeholder="Collez votre cours, vos notes ou un concept à réviser…" oninput="updateCount()"></textarea>
+    <div class="ccount"><span id="ccount">0</span> caractères</div>
+
+    <div class="sl"><span class="sl-dot"></span>Action</div>
+    <div class="actions">
+      <button class="abtn active" data-action="resume"     onclick="selAct(this)">Résumé</button>
+      <button class="abtn"        data-action="expliquer"  onclick="selAct(this)">Explication</button>
+      <button class="abtn"        data-action="quiz"       onclick="selAct(this)">Quiz</button>
+      <button class="abtn"        data-action="flashcards" onclick="selAct(this)">Flashcards</button>
+      <button class="abtn"        data-action="plan"       onclick="selAct(this)">Plan</button>
+    </div>
+
+    <!-- Quiz difficulty — only shown when Quiz is selected -->
+    <div class="quiz-diff-section plan-section" id="quizDiffSection">
+      <div class="sl" style="margin-bottom:0.6rem"><span class="sl-dot"></span>Difficulté</div>
+      <div class="plan-pills">
+        <button class="plan-pill active" data-diff="debutant"      onclick="selDiff(this)">Débutant</button>
+        <button class="plan-pill"        data-diff="intermediaire" onclick="selDiff(this)">Intermédiaire</button>
+        <button class="plan-pill"        data-diff="avance"        onclick="selDiff(this)">Avancé</button>
+      </div>
+    </div>
+
+    <!-- Plan duration — only shown when Plan is selected -->
+    <div class="plan-section" id="planSection">
+      <div class="sl" style="margin-bottom:0.6rem"><span class="sl-dot"></span>Durée du plan</div>
+      <div class="plan-pills">
+        <button class="plan-pill active" data-dur="1"  onclick="selDur(this)">1 jour</button>
+        <button class="plan-pill"        data-dur="3"  onclick="selDur(this)">3 jours</button>
+        <button class="plan-pill"        data-dur="7"  onclick="selDur(this)">7 jours</button>
+        <button class="plan-pill"        data-dur="15" onclick="selDur(this)">15 jours</button>
+      </div>
+    </div>
+
+    <button class="genbtn" id="genBtn" onclick="generate()"><span id="btnTxt">Générer</span></button>
+    <div class="errmsg" id="errMsg"></div>
+  </div>
+
+  <!-- Card 2: Result -->
+  <div class="card">
+    <div class="rhead">
+      <div class="rtitle" id="rtitle">Résultat</div>
+      <div class="rbtns">
+        <button class="rbtn" id="copyBtn" onclick="copyRes()" style="display:none">Copier</button>
+        <button class="rbtn" id="pdfBtn"  onclick="exportPDF()" style="display:none">PDF</button>
+      </div>
+    </div>
+    <div id="emptySt" class="empty-st">
+      <div class="empty-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/>
+        </svg>
+      </div>
+      <div class="empty-label">Le résultat apparaîtra ici</div>
+    </div>
+    <div id="loadSt" class="load-st">
+      <div class="spin-ring"></div>
+      <div class="load-label" id="ltxt">Génération en cours…</div>
+    </div>
+    <div id="rbody" class="rbody"></div>
+  </div>
+
+  <!-- Card 3: History -->
+  <div class="card">
+    <div class="hhead">
+      <div class="sl" style="margin:0;flex:1"><span class="sl-dot"></span>Historique</div>
+      <button class="clrbtn" onclick="clearHist()">Effacer tout</button>
+    </div>
+    <div class="hlist" id="hlist"><div class="hempty">Aucune génération pour l'instant</div></div>
+  </div>
+
+  <!-- Card 4: Chat -->
+  <div class="card">
+    <div class="sl"><span class="sl-dot"></span>Chatbot</div>
+    <div class="cmsgs" id="cmsgs">
+      <div class="cempty" id="cempty">Posez une question sur votre cours…</div>
+    </div>
+    <div class="crow">
+      <input type="text" class="cin" id="cinp" placeholder="Votre question…" onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="csend" id="csend" onclick="sendChat()">Envoyer</button>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <div class="flogo">4Students</div>
+  <div class="fcred">Adam Koudri &nbsp;·&nbsp; Mehdi Faskani &nbsp;·&nbsp; 2026</div>
+</footer>
+
+<script>
+  // ── State ──
+  let act = "resume";
+  let planDur = "1";
+  let quizDiff = "intermediaire";
+  let raw = "";
+  let ctx = "";
+  let chatH = [];
+  let hist = [];
+  let uploadedFiles = [];
+  let quizAnswers = {};
+  let quizAnswered = {};
+  let totalQuestions = 0;
+
+    const lmsgs = {
+    resume:"Synthèse en cours…", expliquer:"Formulation de l'explication…",
+    quiz:"Création des questions…", flashcards:"Génération des flashcards…",
+    plan:"Génération du plan…"
+  };
+  const lbls = {
+    resume:"Résumé", expliquer:"Explication", quiz:"Quiz",
+    flashcards:"Flashcards",
+    plan_1:"Plan — 1 jour", plan_3:"Plan — 3 jours",
+    plan_7:"Plan — 7 jours", plan_15:"Plan — 15 jours"
+  };
+
+  function toggleTheme() {
+    const h = document.documentElement, l = h.getAttribute("data-theme") === "light";
+    h.setAttribute("data-theme", l ? "dark" : "light");
+    g("themeBtn").textContent = l ? "Light mode" : "Dark mode";
+  }
+
+  // ── Multi-file upload ──
+  function handleDrop(e) {
+    e.preventDefault();
+    const files = Array.from(e.dataTransfer.files).filter(f => /\.(txt|pdf|docx)$/i.test(f.name));
+    if (files.length) processFiles(files);
+  }
+
+  function uploadFiles(inp) {
+    const files = Array.from(inp.files);
+    if (files.length) processFiles(files);
+  }
+
+  async function processFiles(newFiles) {
+    // Merge with existing uploaded files, avoid duplicates by name
+    const existing = uploadedFiles.map(f => f.name);
+    const toAdd = newFiles.filter(f => !existing.includes(f.name));
+    uploadedFiles = [...uploadedFiles, ...toAdd];
+    renderFileTags();
+    await sendFilesToServer();
+  }
+
+  function removeFile(name) {
+    uploadedFiles = uploadedFiles.filter(f => f.name !== name);
+    renderFileTags();
+    if (uploadedFiles.length === 0) {
+      g("upZone").classList.remove("loaded");
+      g("upText").textContent = "Importer des fichiers — .txt · .pdf · .docx (plusieurs fichiers supportés)";
+      g("txtIn").value = "";
+      updateCount();
+    } else {
+      sendFilesToServer();
+    }
+  }
+
+  function renderFileTags() {
+    const tags = g("fileTags");
+    tags.innerHTML = uploadedFiles.map(f =>
+      `<span class="file-tag">
+        ${f.name}
+        <button class="file-tag-remove" onclick="removeFile('${f.name.replace(/'/g,"\\'")}')">✕</button>
+      </span>`
+    ).join("");
+    if (uploadedFiles.length > 0) {
+      g("upZone").classList.add("loaded");
+      g("upText").textContent = "";
+    } else {
+      g("upZone").classList.remove("loaded");
+      g("upText").textContent = "Importer des fichiers — .txt · .pdf · .docx (plusieurs fichiers supportés)";
+    }
+  }
+
+  async function sendFilesToServer() {
+    if (!uploadedFiles.length) return;
+    const z = g("upZone");
+    g("upText").textContent = "Chargement…";
+    const fd = new FormData();
+    uploadedFiles.forEach(f => fd.append("files", f));
+    try {
+      const r = await fetch("/upload", { method: "POST", body: fd });
+      const d = await r.json();
+      if (d.error) { showErr(d.error); return; }
+      g("txtIn").value = d.content;
+      updateCount();
+      g("upText").textContent = "";
+    } catch(e) { showErr("Erreur chargement."); }
+  }
+
+  function updateCount() {
+    g("ccount").textContent = g("txtIn").value.length.toLocaleString("fr");
+  }
+
+  function selAct(btn) {
+    document.querySelectorAll(".abtn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    act = btn.dataset.action;
+    g("planSection").classList.toggle("visible", act === "plan");
+    g("quizDiffSection").classList.toggle("visible", act === "quiz");
+  }
+
+  function syncAct(v) {
+    act = v;
+    document.querySelectorAll(".abtn").forEach(b => b.classList.toggle("active", b.dataset.action === v));
+    g("planSection").classList.toggle("visible", v === "plan");
+    g("quizDiffSection").classList.toggle("visible", v === "quiz");
+  }
+
+  function selDur(btn) {
+    document.querySelectorAll(".plan-pill[data-dur]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    planDur = btn.dataset.dur;
+  }
+
+  function selDiff(btn) {
+    document.querySelectorAll(".plan-pill[data-diff]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    quizDiff = btn.dataset.diff;
+  }
+
+  async function generate() {
+    const content = g("txtIn").value.trim();
+    
+    // For quiz, use the selected difficulty. For others, use intermediaire by default
+    const level = (act === "quiz") ? quizDiff : "intermediaire";
+    const btn = g("genBtn");
+    g("errMsg").style.display = "none";
+    if (!content) { showErr("Veuillez saisir du contenu."); return; }
+
+    ctx = content;
+    btn.disabled = true;
+    g("btnTxt").textContent = "Génération…";
+    g("emptySt").style.display = "none";
+    g("rbody").style.display = "none";
+    g("copyBtn").style.display = "none";
+    g("pdfBtn").style.display = "none";
+    g("loadSt").style.display = "flex";
+    g("ltxt").textContent = lmsgs[act] || "Génération en cours…";
+
+    const actionKey = act === "plan" ? `plan_${planDur}` : act;
+
+    try {
+      const r = await fetch("/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content, action: actionKey, level, lang: "fr" })
+      });
+      const d = await r.json();
+      if (!r.ok || d.error) throw new Error(d.error || "Erreur inconnue");
+      raw = d.result;
+      renderRes(d.result, d.action_label, actionKey);
+      pushHist(actionKey, d.result);
+    } catch(e) {
+      g("loadSt").style.display = "none";
+      g("emptySt").style.display = "flex";
+      showErr(e.message);
+    } finally {
+      btn.disabled = false;
+      g("btnTxt").textContent = "Générer";
+    }
+  }
+
+  function renderRes(text, label, a) {
+    g("loadSt").style.display = "none";
+    g("rtitle").textContent = label;
+    g("copyBtn").style.display = "inline-block";
+    g("pdfBtn").style.display = "inline-block";
+    const c = g("rbody"); c.style.display = "block";
+
+    if (a === "flashcards") c.innerHTML = renderFC(text);
+    else if (a === "quiz")  c.innerHTML = renderQuiz(text);
+    else c.innerHTML = esc(text).replace(/•/g, '<span style="color:var(--accent);font-weight:600">•</span>');
+  }
+
+  // ── Flashcards with flip + answer input ──
+  let fcTotal = 0, fcRevealed = 0;
+
+  function renderFC(t) {
+    const cards = t.split("---").map(s => s.trim()).filter(Boolean);
+    fcTotal = cards.length; fcRevealed = 0;
+
+    const progressHTML = `<div class="fc-progress">
+      <span id="fcCount">0 / ${fcTotal} retournées</span>
+      <div class="fc-prog-bar"><div class="fc-prog-fill" id="fcFill" style="width:0%"></div></div>
+    </div>`;
+
+    const cardsHTML = cards.map((card, i) => {
+      const q = card.match(/RECTO\s*:\s*(.+)/i)?.[1]?.trim() || "";
+      const a = card.match(/VERSO\s*:\s*([\s\S]+?)(?=RECTO|CARTE|$)/i)?.[1]?.trim() || "";
+      return `<div class="fc-wrap">
+        <div class="fc" id="fc-${i}">
+          <div class="fc-front">
+            <div class="fc-badge">Question ${i+1} / ${fcTotal}</div>
+            <div class="fc-text">${esc(q)}</div>
+            <div class="fc-answer-row">
+              <input class="fc-answer-input" id="fci-${i}" placeholder="Votre réponse…"
+                onkeydown="if(event.key==='Enter'){event.stopPropagation();checkFC(${i})}">
+              <button class="fc-check-btn" onclick="checkFC(${i})">Vérifier</button>
+            </div>
+            <div class="fc-feedback" id="fcfb-${i}"></div>
+            <div class="fc-hint">Cliquez sur la carte ou vérifiez pour retourner</div>
+          </div>
+          <div class="fc-back" onclick="flipFC(${i}, false)">
+            <div class="fc-badge">Réponse</div>
+            <div class="fc-text">${esc(a)}</div>
+            <div class="fc-hint">Cliquez pour retourner</div>
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+
+    return progressHTML + cardsHTML;
+  }
+
+  function flipFC(i, forward) {
+    const card = g(`fc-${i}`);
+    const wasFlipped = card.classList.contains("flipped");
+    card.classList.toggle("flipped");
+    if (!wasFlipped) { // just flipped to back = revealed
+      fcRevealed = Math.min(fcTotal, fcRevealed + 1);
+      updateFCProgress();
+    } else {
+      fcRevealed = Math.max(0, fcRevealed - 1);
+      updateFCProgress();
+    }
+  }
+
+  function checkFC(i) {
+    const input = g(`fci-${i}`);
+    const answer = input.value.trim();
+    if (!answer) { flipFC(i, true); return; } // no answer → just flip
+
+    // Get the back answer text
+    const backText = document.querySelector(`#fc-${i} .fc-back .fc-text`)?.textContent?.toLowerCase() || "";
+    const userAnswer = answer.toLowerCase();
+
+    // Simple fuzzy check: user answer contains key words or vice versa
+    const backWords = backText.split(/\s+/).filter(w => w.length > 3);
+    const matches = backWords.filter(w => userAnswer.includes(w)).length;
+    const isCorrect = matches >= Math.max(1, Math.floor(backWords.length * 0.3));
+
+    const fb = g(`fcfb-${i}`);
+    fb.className = `fc-feedback ${isCorrect ? "correct" : "wrong"}`;
+    fb.textContent = isCorrect ? "Bonne réponse ! Retournez pour voir." : "Pas tout à fait. Retournez pour voir la réponse.";
+
+    // Flip after short delay
+    setTimeout(() => flipFC(i, true), 600);
+  }
+
+  function updateFCProgress() {
+    const countEl = g("fcCount"), fillEl = g("fcFill");
+    if (countEl) countEl.textContent = `${fcRevealed} / ${fcTotal} retournées`;
+    if (fillEl) fillEl.style.width = `${(fcRevealed / fcTotal) * 100}%`;
+  }
+
+  // ── Interactive Quiz ──
+  function renderQuiz(t) {
+    quizAnswers = {};
+    quizAnswered = {};
+    const parts = t.split(/(?=Q\d+\.)/g).filter(p => p.trim());
+    totalQuestions = parts.length;
+
+    const html = parts.map((block, i) => {
+      // Extract answer letter
+      const answerMatch = block.match(/Bonne réponse\s*:\s*([A-D])/i);
+      const correctLetter = answerMatch ? answerMatch[1].toUpperCase() : "";
+      const answerExplanation = block.match(/Bonne réponse\s*:\s*.+/i)?.[0] || "";
+      quizAnswers[i] = correctLetter;
+
+      // Extract question line
+      const questionLine = block.match(/Q\d+\.\s*(.+)/)?.[0] || "";
+
+      // Extract options A) B) C) D)
+      const options = [];
+      ["A","B","C","D"].forEach(letter => {
+        const m = block.match(new RegExp(`${letter}\\)\\s*(.+)`, "i"));
+        if (m) options.push({ letter, text: m[1].trim() });
+      });
+
+      const optionsHTML = options.map(opt => `
+        <div class="quiz-option" id="opt-${i}-${opt.letter}" onclick="selectAnswer(${i}, '${opt.letter}')">
+          <span class="opt-letter">${opt.letter}</span>
+          <span>${esc(opt.text)}</span>
+        </div>`).join("");
+
+      return `<div class="quiz-q" id="qq-${i}">
+        <div class="q-text">${esc(questionLine)}</div>
+        <div class="quiz-options">${optionsHTML}</div>
+        <div class="quiz-feedback" id="fb-${i}"></div>
+      </div>`;
+    }).join("") + `<div class="quiz-score" id="quizScore">
+        <div class="score-num" id="scoreNum">0 / ${totalQuestions}</div>
+        <div class="score-label">Répondez à toutes les questions pour voir votre score</div>
+        <button class="quiz-reset-btn" onclick="resetQuiz()">Recommencer</button>
+      </div>`;
+
+    return html;
+  }
+
+  function selectAnswer(qIndex, letter) {
+    if (quizAnswered[qIndex]) return; // already answered
+    quizAnswered[qIndex] = true;
+
+    const correct = quizAnswers[qIndex];
+    const isCorrect = letter === correct;
+
+    // Style all options
+    ["A","B","C","D"].forEach(l => {
+      const el = g(`opt-${qIndex}-${l}`);
+      if (!el) return;
+      el.classList.add("disabled");
+      if (l === letter && isCorrect) el.classList.add("correct");
+      else if (l === letter && !isCorrect) el.classList.add("wrong");
+      else if (l === correct) el.classList.add("reveal-correct");
+    });
+
+    // Show feedback
+    const fb = g(`fb-${qIndex}`);
+    fb.className = `quiz-feedback ${isCorrect ? "correct" : "wrong"}`;
+    fb.textContent = isCorrect
+      ? "Bonne réponse !"
+      : `Incorrect. La bonne réponse était ${correct}.`;
+
+    // Check if all answered → show score
+    if (Object.keys(quizAnswered).length === totalQuestions) showScore();
+  }
+
+  function showScore() {
+    const correct = Object.keys(quizAnswered).filter(i => {
+      // Find which option was selected as correct
+      const el = document.querySelector(`#qq-${i} .quiz-option.correct`);
+      return !!el;
+    }).length;
+    const pct = Math.round((correct / totalQuestions) * 100);
+    const el = g("quizScore");
+    g("scoreNum").textContent = `${correct} / ${totalQuestions}`;
+    el.querySelector(".score-label").textContent =
+      pct === 100 ? "Parfait ! Vous maîtrisez ce sujet." :
+      pct >= 70   ? `${pct}% — Bon résultat, continuez !` :
+      pct >= 40   ? `${pct}% — Encore un peu de révision.` :
+                    `${pct}% — Relisez votre cours et réessayez.`;
+    el.classList.add("visible");
+    el.scrollIntoView({ behavior:"smooth", block:"nearest" });
+  }
+
+  function resetQuiz() {
+    quizAnswers = {};
+    quizAnswered = {};
+    if (raw) renderRes(raw, g("rtitle").textContent, "quiz");
+  }
+
+  function esc(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+  async function copyRes() {
+    try {
+      await navigator.clipboard.writeText(raw);
+      const b = g("copyBtn"); b.textContent = "Copié"; b.classList.add("ok");
+      setTimeout(() => { b.textContent = "Copier"; b.classList.remove("ok"); }, 2000);
+    } catch(e) {}
+  }
+
+  function exportPDF() {
+    const { jsPDF } = window.jspdf; const doc = new jsPDF();
+    const lbl = g("rtitle").textContent;
+    doc.setFont("helvetica","bold"); doc.setFontSize(14); doc.text(lbl, 20, 22);
+    doc.setFont("helvetica","normal"); doc.setFontSize(10);
+    doc.text(doc.splitTextToSize(raw, 170), 20, 34);
+    doc.save("StudyAI_" + lbl + ".pdf");
+  }
+
+
+
+  function pushHist(a, result) {
+    hist.unshift({ a, result, lbl: lbls[a] || a, time: new Date().toLocaleTimeString("fr") });
+    if (hist.length > 20) hist.pop();
+    renderHist();
+  }
+  function renderHist() {
+    const el = g("hlist");
+    if (!hist.length) { el.innerHTML = '<div class="hempty">Aucune génération pour l\'instant</div>'; return; }
+    el.innerHTML = hist.map((h, i) =>
+      `<div class="hitem" onclick="loadHist(${i})">
+        <div class="hm">${h.lbl} — ${h.time}</div>
+        <div class="hp">${h.result.substring(0,90)}…</div>
+      </div>`
+    ).join("");
+  }
+  function loadHist(i) { raw = hist[i].result; renderRes(hist[i].result, hist[i].lbl, hist[i].a); }
+  function clearHist() { hist = []; renderHist(); }
+
+  async function sendChat() {
+    const inp = g("cinp"); const msg = inp.value.trim(); if (!msg) return;
+    const sb = g("csend"); sb.disabled = true; inp.value = "";
+    g("cempty")?.remove();
+    pushMsg(msg, "user"); const think = pushMsg("…", "ai");
+    try {
+      const r = await fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message:msg, history:chatH, context:ctx, lang: "fr" })
+      });
+      const d = await r.json(); if (d.error) throw new Error(d.error);
+      think.textContent = d.result;
+      chatH.push({ role:"user", content:msg });
+      chatH.push({ role:"assistant", content:d.result });
+      if (chatH.length > 20) chatH = chatH.slice(-20);
+    } catch(e) { think.textContent = "Erreur : " + e.message; think.style.color = "#f07060"; }
+    finally { sb.disabled = false; inp.focus(); }
+  }
+  function pushMsg(txt, role) {
+    const c = g("cmsgs"); const el = document.createElement("div");
+    el.className = "msg " + role; el.textContent = txt;
+    c.appendChild(el); c.scrollTop = c.scrollHeight; return el;
+  }
+
+  function showErr(m) { const e = g("errMsg"); e.textContent = "⚠ " + m; e.style.display = "block"; }
+  function g(id) { return document.getElementById(id); }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    g("txtIn").addEventListener("keydown", e => { if (e.ctrlKey && e.key === "Enter") generate(); });
+  });
+</script>
+</body>
+</html>
